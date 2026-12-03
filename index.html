@@ -32,18 +32,21 @@
   /* ========== 棋盤區 ========== */
   #boardArea {
     flex: 1 1 auto; min-width: 0; min-height: 0;
-    position: relative; display: flex; align-items: center; justify-content: center;
+    position: relative;
+    display: flex; flex-direction: column; gap: 6px;
+    align-items: center; justify-content: center;
     padding: clamp(4px, 1.2vmin, 16px);
   }
-  #boardWrap { position: relative; }
+  #boardWrap { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; flex: 0 1 auto; }
   canvas#board { display: block; border-radius: 6px; touch-action: manipulation; cursor: pointer; box-shadow: 0 12px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,150,.15); }
 
   #turnBadge {
-    position: absolute; top: 10px; left: 10px; z-index: 5;
+    flex: 0 0 auto;
     display: flex; align-items: center; gap: 7px;
     background: rgba(20,14,8,.72); border: 1px solid #6b5330; border-radius: 999px;
-    padding: 5px 13px 5px 9px; font-size: clamp(11px, 1.7vmin, 14px);
+    padding: 4px 14px 4px 9px; font-size: clamp(11px, 1.7vmin, 14px);
     backdrop-filter: blur(6px); pointer-events: none;
+    white-space: nowrap;
   }
   #turnDot { width: 11px; height: 11px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); }
   #turnDot.black { background: #cfd8e3; box-shadow: 0 0 8px #cfd8e3; }
@@ -173,36 +176,105 @@
   #expStatus.ok { color: #a5cf7d; }
   #expStatus.err { color: #e78a7a; }
 
+  /* ========== 收合鈕（桌面隱藏） ========== */
+  #panelToggle { display: none; }
+
   /* ========== 手機 / 窄版 ========== */
-  @media (max-aspect-ratio: 11/10), (max-width: 760px) {
+  @media (max-width: 820px), (max-aspect-ratio: 11/10), (pointer: coarse) {
     #app { flex-direction: column; }
+
+    /* 棋盤靠左上，不留置中大空白 */
+    #boardArea { flex: 1 1 auto; min-height: 0; padding: 6px 6px 2px; gap: 6px;
+                 align-items: flex-start; justify-content: flex-start; }
+    #boardWrap { flex: 0 0 auto; align-self: flex-start; }
+    /* 狀態徽章接在棋盤下方（棋盤 → 狀態 → 設定） */
+    #turnBadge { order: 2; align-self: flex-start; font-size: 12px; padding: 3px 12px 3px 8px; }
+    #boardWrap { order: 1; }
+
+    /* 底部面板：接在棋盤下方，填充剩餘高度 */
     #sidebar {
-      flex: 0 0 auto; max-height: 42vh; border-left: none; border-top: 1px solid var(--line);
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start;
-      padding: 9px;
+      flex: 1 1 auto;
+      max-height: none;
+      padding: 0 8px 8px;
+      border-left: none; border-top: 1px solid var(--line);
+      display: block; overflow-y: auto;
+      /* 保留滾動條空間，避免展開/收起時按鈕寬度跳變 */
+      scrollbar-gutter: stable;
+      transition: max-height .25s ease;
     }
-    #sidebar > h1 { grid-column: 1 / -1; margin-bottom: -2px; }
-    #sidebar > .panel:nth-of-type(1) { grid-column: 1 / -1; }
-    #log { height: 92px; }
-    #status { grid-column: 1 / -1; }
+    #sidebar > h1 { display: none; }
+
+    /* 收起時只顯示：切換鈕 + 模式列 + 主要操作 */
+    #sidebar #panelToggle {
+      position: sticky; top: 0; z-index: 3;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; flex: none; margin: 0 0 6px;
+      padding: 6px 8px; font-size: 12px; letter-spacing: 1px;
+      border-radius: 0 0 8px 8px;
+      background: linear-gradient(180deg, #3b2c19, #2a2012);
+      color: var(--gold);
+    }
+    #panelToggle .pt-ico { display: inline-block; transition: transform .25s; line-height: 1; }
+    #sidebar.expanded #panelToggle .pt-ico { transform: rotate(180deg); }
+
+    #sidebar > .panel { margin-bottom: 7px; }
+
+    /* 收起時的操作面板：只隱藏標題，按鈕仍維持每列 2 顆（與展開時同寬） */
+    #sidebar:not(.expanded) > .panel:nth-of-type(2) .title { display: none; }
+    #sidebar:not(.expanded) > .panel:nth-of-type(2) .row:first-of-type { margin-top: 0; }
+
+    /* 收起：隱藏模式面板、棋譜與局勢列，只留切換鈕 + 操作列 */
+    #sidebar:not(.expanded) > .panel:nth-of-type(1),
+    #sidebar:not(.expanded) > .panel:nth-of-type(3),
+    #sidebar:not(.expanded) > .panel:nth-of-type(4) { display: none; }
+    #sidebar:not(.expanded) { max-height: none; }
+
+    /* 展開：面板可撑高、棋盤區相應縮小 */
+    #sidebar.expanded { max-height: 58vh; }
+    #sidebar.expanded > .panel { display: block; }
+
+    /* 模式列：一行三顆，兩顆 select 緊湊排 */
+    #sidebar .seg { width: 100%; }
+    #sidebar .field { flex: 1 1 0; min-width: 0; }
+    #sidebar .row { gap: 5px; }
+    #sidebar .panel { padding: 7px 8px; }
+    #log { height: 96px; }
   }
+
   @media (max-width: 420px) {
-    #sidebar { grid-template-columns: 1fr; max-height: 46vh; }
-    .panel { padding: 7px 8px; }
+    #sidebar.expanded { max-height: 64vh; }
+  }
+
+  /* 畫面很矮的橫向手機：棋盤靠左、面板靠右 */
+  @media (max-height: 480px) and (orientation: landscape) {
+    #app { flex-direction: row; }
+    /* 橫屏：棋盤靠左上，徽章接在棋盤下方 */
+    #boardArea { justify-content: flex-start; align-items: flex-start; }
+    #turnBadge { position: static; order: 2; align-self: flex-start; }
+    #boardWrap { order: 1; }
+    #sidebar { max-height: none; height: auto; flex: 0 0 210px; border-top: none; border-left: 1px solid var(--line); }
+    #sidebar > h1 { display: block; font-size: 13px; }
+    #panelToggle { display: none !important; }
+    #sidebar:not(.expanded) > .panel:nth-of-type(3) { display: block; }
+    #sidebar:not(.expanded) > .panel:nth-of-type(4) { display: none; }
+    #log { height: 70px; }
   }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="boardArea">
+    <div id="turnBadge"><span id="turnDot"></span><span id="turnText">紅方行棋</span></div>
     <div id="boardWrap">
       <canvas id="board"></canvas>
-      <div id="turnBadge"><span id="turnDot"></span><span id="turnText">紅方行棋</span></div>
     </div>
     <div id="overlay"><div class="modal" id="overlayModal"></div></div>
   </div>
 
   <aside id="sidebar">
+    <button id="panelToggle" aria-expanded="false" title="展開/收合操作面板">
+      <span class="pt-ico">▴</span><span class="pt-txt">更多設定</span>
+    </button>
     <h1>中國象棋<small>XIANGQI</small></h1>
 
     <div class="panel">
@@ -981,11 +1053,38 @@ function computeLayout() {
   const area = el('boardArea');
   const pad = 10;
   const availW = Math.max(160, area.clientWidth - pad * 2);
-  const availH = Math.max(160, area.clientHeight - pad * 2);
+
+  // 棋盤區為 column flex：扣除狀態徽章高度與 gap，剩餘才是棋盤可用高度
+  // （徽章若為 absolute 定位則不佔空間，不需扣除）
+  const badge = el('turnBadge');
+  let badgeExtra = 0;
+  if (badge && getComputedStyle(badge).position !== 'absolute') {
+    badgeExtra = badge.offsetHeight + 6 /* gap */;
+  }
+
+  /** 可用高度：窄屏用視窗高度估算（棋盤區高度由棋盤自定，避免循環依賴） */
+  const mqMobile = window.matchMedia('(max-width: 820px), (max-aspect-ratio: 11/10), (pointer: coarse)');
+  const mqLandscapeShort = window.matchMedia('(max-height: 480px) and (orientation: landscape)');
+  const isMobile = mqMobile.matches && !mqLandscapeShort.matches;
+  const availH = mqLandscapeShort.matches
+    ? Math.max(160, area.clientHeight - pad * 2)
+    : isMobile
+      ? Math.max(160, window.innerHeight - badgeExtra - pad * 2 - 110)  // 110≈切換鈕+一行按鈕最小預留
+      : Math.max(160, area.clientHeight - pad * 2 - badgeExtra);
 
   // 棋盤外框需要的額外邊距（以棋格為單位）
-  const marginUnitsX = 1.15;   // 左右
-  const marginUnitsY = 1.15;   // 上下
+  // 窄螢幕時棋盤受「寬度」限制、高度有餘，縮小左右邊距可明顯放大棋格
+  let marginUnitsX = 1.15, marginUnitsY = 1.15;
+  {
+    const fitWide = availW / (8 + 1.15 * 2);          // 用大邊距時的棋格寬
+    const needH = (9 + 1.15 * 2) * fitWide;           // 對應需要的高度
+    if (availH > needH * 1.06) {
+      // 高度富裕 → 縮小邊距，讓棋盤喫滿寬度（手機常用）
+      const narrow = Math.min(availW, availH) < 560;
+      marginUnitsX = narrow ? 0.42 : 0.75;
+      marginUnitsY = narrow ? 0.42 : 0.75;
+    }
+  }
   // 需要 (8 + 2*marginUnitsX) * unit 寬 與 (9 + 2*marginUnitsY) * unit 高
   const unitW = availW / (8 + marginUnitsX * 2);
   const unitH = availH / (9 + marginUnitsY * 2);
@@ -1008,6 +1107,15 @@ function computeLayout() {
     oy: marginUnitsY * unit,
     r: unit * 0.42                    // 棋子半徑
   };
+
+  // 窄屏：棋盤區高度鎖定為「棋盤 + 徽章 + padding」，讓下方面板緊接其下
+  if (isMobile) {
+    area.style.height = (ch + badgeExtra + 8 + 4) + 'px';
+    area.style.flex = '0 0 auto';
+  } else {
+    area.style.height = '';
+    area.style.flex = '';
+  }
 }
 
 // 邏輯座標 → 畫布像素（考慮翻轉）
@@ -1308,6 +1416,7 @@ function newGame() {
   }
   hideOverlay();
   Sound.start();
+  if (typeof autoCollapseOnNewGame === 'function') autoCollapseOnNewGame();
   updateUI();
   draw();
   maybeComputerMove();
@@ -2101,6 +2210,27 @@ el('btnSound').onclick = () => {
   if (Game.soundOn) { Sound.unlock(); Sound.click(); }
 };
 el('btnFlip').onclick = () => { Sound.click(); Game.flipped = !Game.flipped; draw(); };
+
+// 手機版底部面板展開 / 收合
+const sidebar = el('sidebar');
+const panelToggle = el('panelToggle');
+function setPanelExpanded(v) {
+  sidebar.classList.toggle('expanded', v);
+  panelToggle.setAttribute('aria-expanded', v ? 'true' : 'false');
+  panelToggle.querySelector('.pt-txt').textContent = v ? '收合面板' : '更多設定';
+  // 面板尺寸改變後重算棋盤（ResizeObserver 也會觸發，這裡保險）
+  requestAnimationFrame(onResize);
+}
+panelToggle.onclick = () => {
+  Sound.click();
+  setPanelExpanded(!sidebar.classList.contains('expanded'));
+};
+// 新局時自動收起面板，把空間讓給棋盤
+function autoCollapseOnNewGame() {
+  if (window.matchMedia('(max-aspect-ratio: 11/10), (max-width: 760px)').matches) {
+    setPanelExpanded(false);
+  }
+}
 
 // 鍵盤快捷
 window.addEventListener('keydown', e => {
